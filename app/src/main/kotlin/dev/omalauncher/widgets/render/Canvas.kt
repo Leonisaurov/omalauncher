@@ -102,9 +102,17 @@ private class Kept {
 
     val textures = Textures(unit = false)
 
+    /** White shader required by drawVertices; leaves vertex colors unchanged. */
+    val solidColorShader by lazy { textures.shader(WHITE_PIXEL) }
+
     /** saveLayer copies its paint. */
     val layerPaint by lazy { Paint() }
-    val vertexPaint by lazy { android.graphics.Paint().apply { isFilterBitmap = true } }
+    val vertexPaint by lazy {
+        android.graphics.Paint().apply {
+            color = android.graphics.Color.WHITE
+            isFilterBitmap = true
+        }
+    }
 }
 
 private class MeshPalette(
@@ -715,15 +723,15 @@ private class Painter(
             paint.alpha = (alpha * 255).toInt()
             for (b in 0 until s.batches) {
                 val t = s.batchTexture[b]
-                paint.shader = if (t >= 0) s.textures[t] as android.graphics.Shader else null
+                paint.shader = if (t >= 0) s.textures[t] as android.graphics.Shader else kept.solidColorShader
                 val start = s.batchStart[b]
                 canvas.drawVertices(
                     android.graphics.Canvas.VertexMode.TRIANGLES,
                     s.batchCount[b] * 6,
                     s.verts,
                     start * 6,
-                    // Always given, even untextured (no shader, so they're unused): hwui takes the texture pointer as
-                    // the array's plus the *vertex* offset, so a null array past the first triangle is a native crash.
+                    // Android requires a shader when texture coordinates are supplied. HWUI also crashes on a null
+                    // array with a nonzero offset.
                     s.texs,
                     start * 6,
                     s.colors,
@@ -868,6 +876,10 @@ private class Textures(
 private const val SHADER_HEADER = "uniform float2 size;\nuniform float time;\n"
 
 private val CLEAR_PIXEL: android.graphics.Bitmap by lazy { createBitmap(1, 1) }
+
+private val WHITE_PIXEL: android.graphics.Bitmap by lazy {
+    createBitmap(1, 1).apply { eraseColor(android.graphics.Color.WHITE) }
+}
 
 private fun flatFloats(v: Lst): FloatArray {
     var out = FloatArray(16)
