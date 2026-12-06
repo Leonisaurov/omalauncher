@@ -102,7 +102,6 @@ private class Kept {
 
     val textures = Textures(unit = false)
 
-    /** White shader required by drawVertices; leaves vertex colors unchanged. */
     val solidColorShader by lazy { textures.shader(WHITE_PIXEL) }
 
     /** saveLayer copies its paint. */
